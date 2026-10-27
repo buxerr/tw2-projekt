@@ -1,5 +1,7 @@
+import DevicesPage from './pages/DevicesPage.jsx'
+
 function App() {
-  return <h1>TW2 projekt</h1>
+  return <DevicesPage />
 }
 
 export default App
