@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { getDevices } from '../services/devicesService.js'
+import { filterByType, searchDevices } from '../logic/devices.js'
 import Alert from '../components/Alert.jsx'
 import DevicesTable from '../components/DevicesTable.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import Loading from '../components/Loading.jsx'
+import SearchInput from '../components/SearchInput.jsx'
+import TypeFilter from '../components/TypeFilter.jsx'
 
 function DevicesPage() {
   // 'idle' (dohvat još nije pokrenut), 'loading', 'success' ili 'error';
@@ -13,6 +16,8 @@ function DevicesPage() {
   const [error, setError] = useState(null)
   // svako povećanje ponovno pokreće dohvat (gumb "Pokušaj ponovno")
   const [attempt, setAttempt] = useState(0)
+  const [search, setSearch] = useState('')
+  const [type, setType] = useState('')
 
   useEffect(() => {
     // odgovor na zastarjeli zahtjev (komponenta uklonjena ili pokrenut novi dohvat) se zanemaruje
@@ -40,6 +45,8 @@ function DevicesPage() {
 
   const retry = () => setAttempt((n) => n + 1)
   const isEmpty = status === 'success' && devices.length === 0
+  // izvedena vrijednost: izračunava se pri svakom iscrtavanju, ne pohranjuje se u stanje
+  const visibleDevices = filterByType(searchDevices(devices, search), type)
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6">
@@ -48,7 +55,27 @@ function DevicesPage() {
       {status === 'loading' && <Loading />}
       {status === 'error' && <ErrorMessage message={error} onRetry={retry} />}
       {isEmpty && <Alert>Nema evidentiranih uređaja.</Alert>}
-      {status === 'success' && !isEmpty && <DevicesTable devices={devices} />}
+      {status === 'success' && !isEmpty && (
+        <>
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <SearchInput
+              label="Pretraga"
+              value={search}
+              onChange={setSearch}
+              placeholder="Proizvođač, model, serijski broj ili klijent"
+            />
+            <TypeFilter value={type} onChange={setType} />
+          </div>
+          <p className="mb-2 text-sm text-gray-600">
+            Prikazano {visibleDevices.length} od {devices.length} uređaja
+          </p>
+          {visibleDevices.length === 0 ? (
+            <Alert>Nijedan uređaj ne odgovara pretrazi i odabranoj vrsti.</Alert>
+          ) : (
+            <DevicesTable devices={visibleDevices} />
+          )}
+        </>
+      )}
     </main>
   )
 }

@@ -1,1 +1,11 @@
 @import 'tailwindcss';
+
+/* aplikacija ima samo svijetlu temu: pozadina i boja teksta zadane su izričito,
+   a polja obrasca ostaju svijetla i kad je preglednik u tamnom načinu */
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-white text-gray-900;
+}
