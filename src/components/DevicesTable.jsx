@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { deviceTypeLabel } from '../logic/deviceTypes.js'
 import SortableHeader from './SortableHeader.jsx'
 
@@ -33,7 +34,14 @@ function DevicesTable({ devices, sort, onSort }) {
             <tr key={device.id} className="hover:bg-gray-50">
               <td className="px-4 py-2 whitespace-nowrap">{deviceTypeLabel(device.type)}</td>
               <td className="px-4 py-2 whitespace-nowrap">{device.brand}</td>
-              <td className="px-4 py-2 whitespace-nowrap">{device.model}</td>
+              <td className="px-4 py-2 whitespace-nowrap">
+                <Link
+                  to={`/devices/${device.id}`}
+                  className="rounded text-sky-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                >
+                  {device.model}
+                </Link>
+              </td>
               <td className="px-4 py-2 font-mono whitespace-nowrap">{device.serialNumber}</td>
               <td className="px-4 py-2 whitespace-nowrap">{device.client?.name ?? '—'}</td>
             </tr>

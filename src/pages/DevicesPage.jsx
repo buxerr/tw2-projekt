@@ -76,7 +76,7 @@ function DevicesPage() {
   const pagination = paginate(sortDevices(filteredDevices, sort), page, perPage)
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6">
+    <>
       <h1 className="mb-4 text-2xl font-semibold">Uređaji</h1>
       {status === 'idle' && <p className="text-gray-500">Popis još nije učitan.</p>}
       {status === 'loading' && <Loading />}
@@ -113,7 +113,7 @@ function DevicesPage() {
           )}
         </>
       )}
-    </main>
+    </>
   )
 }
 
