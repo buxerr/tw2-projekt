@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { getDevices } from '../services/devicesService.js'
 import { filterByType, searchDevices, sortDevices } from '../logic/devices.js'
 import { PAGE_SIZES, paginate } from '../logic/pagination.js'
@@ -77,7 +78,15 @@ function DevicesPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">Uređaji</h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Uređaji</h1>
+        <Link
+          to="/devices/new"
+          className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+        >
+          Novi uređaj
+        </Link>
+      </div>
       {status === 'idle' && <p className="text-gray-500">Popis još nije učitan.</p>}
       {status === 'loading' && <Loading />}
       {status === 'error' && <ErrorMessage message={error} onRetry={retry} />}
