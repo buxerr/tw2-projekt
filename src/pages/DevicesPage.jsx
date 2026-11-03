@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { useAuth } from '../hooks/useAuth.js'
 import { getDevices } from '../services/devicesService.js'
 import { filterByType, searchDevices, sortDevices } from '../logic/devices.js'
 import { PAGE_SIZES, paginate } from '../logic/pagination.js'
@@ -26,6 +27,7 @@ function DevicesPage() {
   const [sort, setSort] = useState({ key: 'brand', direction: 'asc' })
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(PAGE_SIZES[0])
+  const { isAuthenticated } = useAuth()
 
   useEffect(() => {
     // odgovor na zastarjeli zahtjev (komponenta uklonjena ili pokrenut novi dohvat) se zanemaruje
@@ -80,12 +82,15 @@ function DevicesPage() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Uređaji</h1>
-        <Link
-          to="/devices/new"
-          className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-        >
-          Novi uređaj
-        </Link>
+        {/* unos je dostupan samo prijavljenom korisniku */}
+        {isAuthenticated && (
+          <Link
+            to="/devices/new"
+            className="rounded-md bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          >
+            Novi uređaj
+          </Link>
+        )}
       </div>
       {status === 'idle' && <p className="text-gray-500">Popis još nije učitan.</p>}
       {status === 'loading' && <Loading />}

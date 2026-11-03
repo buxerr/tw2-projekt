@@ -1,3 +1,5 @@
+import { validate } from './validation.js'
+
 // Vrijednosti i provjera obrasca za uređaj. Pravila prate pravila poslužitelja (README backenda),
 // pa se većina pogrešaka otkrije prije slanja; poslužitelj i dalje provjerava jedinstvenost serijskog broja.
 
@@ -54,14 +56,4 @@ const RULES = {
   },
 }
 
-// vraća objekt { polje: poruka } samo za neispravna polja; prazan objekt znači da je obrazac ispravan
-export function validateDevice(values) {
-  return Object.entries(RULES).reduce((errors, [field, check]) => {
-    const message = check(values[field])
-    return message ? { ...errors, [field]: message } : errors
-  }, {})
-}
-
-export function hasErrors(errors) {
-  return Object.keys(errors).length > 0
-}
+export const validateDevice = (values) => validate(values, RULES)

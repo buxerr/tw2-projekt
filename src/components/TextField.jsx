@@ -1,7 +1,7 @@
 import { useId } from 'react'
 
-// tekstno polje obrasca s oznakom, neobaveznom uputom i porukom o pogrešci
-function TextField({ label, name, value, onChange, error, hint }) {
+// tekstno polje obrasca (i za e-poštu ili lozinku, preko type) s oznakom, neobaveznom uputom i porukom o pogrešci
+function TextField({ label, name, value, onChange, error, hint, type = 'text', autoComplete }) {
   const id = useId()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
@@ -21,7 +21,8 @@ function TextField({ label, name, value, onChange, error, hint }) {
       <input
         id={id}
         name={name}
-        type="text"
+        type={type}
+        autoComplete={autoComplete}
         value={value}
         onChange={onChange}
         required

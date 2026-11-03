@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useAuth } from '../hooks/useAuth.js'
 import { deleteDevice, getDevice, getDeviceWorkOrders } from '../services/devicesService.js'
 import { sortByReceivedDesc } from '../logic/workOrders.js'
 import Alert from '../components/Alert.jsx'
@@ -19,6 +20,7 @@ function DeviceDetailPage() {
   const [error, setError] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
@@ -105,24 +107,27 @@ function DeviceDetailPage() {
             <h1 className="text-2xl font-semibold">
               {device.brand} {device.model}
             </h1>
-            <div className="flex gap-2">
-              <Link
-                to={`/devices/${id}/edit`}
-                className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-              >
-                Uredi
-              </Link>
-              <button
-                ref={deleteButtonRef}
-                type="button"
-                onClick={startDelete}
-                className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-              >
-                Obriši
-              </button>
-            </div>
+            {/* izmjene su dostupne samo prijavljenom korisniku */}
+            {isAuthenticated && (
+              <div className="flex gap-2">
+                <Link
+                  to={`/devices/${id}/edit`}
+                  className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                >
+                  Uredi
+                </Link>
+                <button
+                  ref={deleteButtonRef}
+                  type="button"
+                  onClick={startDelete}
+                  className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                >
+                  Obriši
+                </button>
+              </div>
+            )}
           </div>
-          {confirmingDelete && (
+          {isAuthenticated && confirmingDelete && (
             <div className="mb-4">
               <ConfirmPanel
                 confirmLabel="Obriši uređaj"

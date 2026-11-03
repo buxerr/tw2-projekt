@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { useForm } from '../hooks/useForm.js'
 import { DEVICE_TYPES } from '../logic/deviceTypes.js'
-import { hasErrors, toDevicePayload, validateDevice } from '../logic/deviceForm.js'
+import { toDevicePayload, validateDevice } from '../logic/deviceForm.js'
 import Alert from './Alert.jsx'
 import SelectField from './SelectField.jsx'
 import TextField from './TextField.jsx'
@@ -10,51 +10,14 @@ const TYPE_OPTIONS = Object.entries(DEVICE_TYPES).map(([value, label]) => ({ val
 
 // isti obrazac služi za unos i za uređivanje; razlikuju se samo početne vrijednosti i onSubmit
 function DeviceForm({ initialValues, clients, submitLabel, cancelTo, onSubmit }) {
-  const [values, setValues] = useState(initialValues)
-  const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-  // stanje submitting osvježi se tek nakon iscrtavanja, a ref odmah,
-  // pa i dva klika u istom trenutku pošalju samo jedan zahtjev
-  const submittingRef = useRef(false)
+  const { values, errors, formError, submitting, handleChange, handleSubmit } = useForm({
+    initialValues,
+    validate: validateDevice,
+    // obrazac radi s tekstom, a poslužitelj dobiva broj klijenta i skraćene vrijednosti
+    onSubmit: (formValues) => onSubmit(toDevicePayload(formValues)),
+  })
 
   const clientOptions = clients.map((client) => ({ value: String(client.id), label: client.name }))
-
-  const handleChange = (event) => {
-    const { name, value } = event.target
-    setValues((current) => ({ ...current, [name]: value }))
-    // poruka uz polje nestaje čim ga korisnik počne ispravljati
-    setErrors((current) => ({ ...current, [name]: undefined }))
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault()
-    // zaštita od dvostruke predaje: dok zahtjev traje, gumb je onemogućen, a nova predaja se zanemaruje
-    if (submittingRef.current) return
-
-    // najprije provjera na klijentu, pa tek onda zahtjev
-    const clientErrors = validateDevice(values)
-    if (hasErrors(clientErrors)) {
-      setErrors(clientErrors)
-      setFormError('Provjerite označena polja.')
-      return
-    }
-
-    setErrors({})
-    setFormError(null)
-    submittingRef.current = true
-    setSubmitting(true)
-    try {
-      // nakon uspjeha roditelj preusmjerava na drugi zaslon
-      await onSubmit(toDevicePayload(values))
-    } catch (err) {
-      // pogreške poslužitelja (npr. zauzet serijski broj) prikazuju se uz odgovarajuće polje
-      setErrors(err.fields ?? {})
-      setFormError(err.message)
-      submittingRef.current = false
-      setSubmitting(false)
-    }
-  }
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">

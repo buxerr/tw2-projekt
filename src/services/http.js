@@ -8,6 +8,13 @@ const MESSAGES = {
   unknown: 'Došlo je do neočekivane pogreške.',
 }
 
+// AuthProvider ovdje prijavljuje funkciju koja obrađuje istek prijave
+let unauthorizedHandler = null
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler
+}
+
 // status 0 znači da odgovor nije ni stigao (poslužitelj nedostupan)
 export class ApiError extends Error {
   constructor(message, { status = 0, fields = null } = {}) {
@@ -44,6 +51,9 @@ async function request(path, { method = 'GET', body } = {}) {
 
   if (!response.ok) {
     console.error(`${method} ${path}: status ${response.status}`, data)
+    // 401 uz poslani token znači da je prijava istekla ili token nije valjan; to se za sve
+    // zahtjeve obrađuje na jednom mjestu. Bez tokena 401 je obična pogreška (npr. kriva lozinka).
+    if (response.status === 401 && token) unauthorizedHandler?.()
     // poruke za 4xx (npr. 401, 404, 409) poslužitelj već piše razumljivo, a za 5xx ne prikazujemo njegov tekst
     const message = response.status >= 500 ? MESSAGES.server : (data?.message ?? MESSAGES.unknown)
     throw new ApiError(message, { status: response.status, fields: data?.fields ?? null })
