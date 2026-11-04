@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
-import { getDevices } from '../services/devicesService.js'
+import { useDevices } from '../hooks/useDevices.js'
 import { filterByType, searchDevices, sortDevices } from '../logic/devices.js'
 import { PAGE_SIZES, paginate } from '../logic/pagination.js'
 import { toggleSort } from '../logic/sorting.js'
@@ -15,13 +15,10 @@ import SearchInput from '../components/SearchInput.jsx'
 import TypeFilter from '../components/TypeFilter.jsx'
 
 function DevicesPage() {
-  // 'idle' (dohvat još nije pokrenut), 'loading', 'success' ili 'error';
+  // popis i stanje dohvata ('idle', 'loading', 'succeeded' ili 'failed') su u središnjem stanju;
   // prazan rezultat nije zaseban status, nego uspjeh s praznim popisom
-  const [status, setStatus] = useState('idle')
-  const [devices, setDevices] = useState([])
-  const [error, setError] = useState(null)
-  // svako povećanje ponovno pokreće dohvat (gumb "Pokušaj ponovno")
-  const [attempt, setAttempt] = useState(0)
+  const { items: devices, status, error, loadDevices } = useDevices()
+  // pretraga, filtar, sortiranje i stranica tiču se samo ovog zaslona, pa su lokalno stanje
   const [search, setSearch] = useState('')
   const [type, setType] = useState('')
   const [sort, setSort] = useState({ key: 'brand', direction: 'asc' })
@@ -29,31 +26,11 @@ function DevicesPage() {
   const [perPage, setPerPage] = useState(PAGE_SIZES[0])
   const { isAuthenticated } = useAuth()
 
+  // keš: popis se dohvaća samo kad ga u središnjem stanju nema (prvi prikaz ili nakon izmjene),
+  // a povratak na popis s detalja ne šalje novi zahtjev
   useEffect(() => {
-    // odgovor na zastarjeli zahtjev (komponenta uklonjena ili pokrenut novi dohvat) se zanemaruje
-    let ignore = false
-
-    async function loadDevices() {
-      setStatus('loading')
-      try {
-        const data = await getDevices()
-        if (ignore) return
-        setDevices(data)
-        setStatus('success')
-      } catch (err) {
-        if (ignore) return
-        setError(err.message)
-        setStatus('error')
-      }
-    }
-
-    loadDevices()
-    return () => {
-      ignore = true
-    }
-  }, [attempt])
-
-  const retry = () => setAttempt((n) => n + 1)
+    if (status === 'idle') loadDevices()
+  }, [status, loadDevices])
 
   // svaka promjena koja mijenja sadržaj popisa vraća ga na prvu stranicu
   const changeSearch = (value) => {
@@ -73,7 +50,7 @@ function DevicesPage() {
     setPage(1)
   }
 
-  const isEmpty = status === 'success' && devices.length === 0
+  const isEmpty = status === 'succeeded' && devices.length === 0
   // izvedene vrijednosti: izračunavaju se pri svakom iscrtavanju, ne pohranjuju se u stanje
   const filteredDevices = filterByType(searchDevices(devices, search), type)
   const pagination = paginate(sortDevices(filteredDevices, sort), page, perPage)
@@ -94,9 +71,9 @@ function DevicesPage() {
       </div>
       {status === 'idle' && <p className="text-gray-500">Popis još nije učitan.</p>}
       {status === 'loading' && <Loading />}
-      {status === 'error' && <ErrorMessage message={error} onRetry={retry} />}
+      {status === 'failed' && <ErrorMessage message={error} onRetry={loadDevices} />}
       {isEmpty && <Alert>Nema evidentiranih uređaja.</Alert>}
-      {status === 'success' && !isEmpty && (
+      {status === 'succeeded' && !isEmpty && (
         <>
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
             <SearchInput

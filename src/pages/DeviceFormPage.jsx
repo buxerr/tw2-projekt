@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useDevices } from '../hooks/useDevices.js'
 import { getClients } from '../services/clientsService.js'
-import { createDevice, getDevice, updateDevice } from '../services/devicesService.js'
+import { getDevice } from '../services/devicesService.js'
 import { EMPTY_DEVICE, toFormValues } from '../logic/deviceForm.js'
 import Alert from '../components/Alert.jsx'
 import DeviceForm from '../components/DeviceForm.jsx'
@@ -13,6 +14,8 @@ function DeviceFormPage() {
   const { id } = useParams()
   const isEdit = id !== undefined
   const navigate = useNavigate()
+  // spremanje ide kroz središnje stanje, koje nakon njega poništava keš popisa
+  const { createDevice, updateDevice } = useDevices()
   const [status, setStatus] = useState('idle')
   const [clients, setClients] = useState([])
   const [device, setDevice] = useState(null)

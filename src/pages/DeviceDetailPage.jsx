@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
-import { deleteDevice, getDevice, getDeviceWorkOrders } from '../services/devicesService.js'
+import { useDevices } from '../hooks/useDevices.js'
+import { getDevice, getDeviceWorkOrders } from '../services/devicesService.js'
 import { sortByReceivedDesc } from '../logic/workOrders.js'
 import Alert from '../components/Alert.jsx'
 import ConfirmPanel from '../components/ConfirmPanel.jsx'
@@ -21,6 +22,8 @@ function DeviceDetailPage() {
   const [attempt, setAttempt] = useState(0)
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
+  // brisanje ide kroz središnje stanje, koje nakon njega poništava keš popisa
+  const { deleteDevice } = useDevices()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
