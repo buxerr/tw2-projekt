@@ -22,7 +22,10 @@ function DeviceInfo({ device }) {
         <dd>
           {client ? (
             <>
-              <a href={`mailto:${client.email}`} className="text-sky-700 hover:underline">
+              <a
+                href={`mailto:${client.email}`}
+                className="rounded text-sky-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              >
                 {client.email}
               </a>
               <br />
