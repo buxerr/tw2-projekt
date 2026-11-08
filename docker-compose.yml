@@ -1,0 +1,18 @@
+# Pokreće poslužitelj i klijentsku aplikaciju jednom naredbom: docker compose up --build
+services:
+  backend:
+    build: ./servisna-radionica-backend
+    # iste postavke kao pri pokretanju bez Dockera (port 4300, REQUIRE_AUTH=true)
+    env_file: ./servisna-radionica-backend/.env.example
+    ports:
+      - "4300:4300"
+
+  frontend:
+    build:
+      context: .
+      args:
+        VITE_API_URL: http://localhost:4300
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend

@@ -48,6 +48,16 @@ npm run preview
 
 Produkcijska inačica otvara se na adresi http://localhost:4173. Sve adrese rade i pri izravnom upisu i pri osvježavanju stranice.
 
+### Pokretanje u Dockeru
+
+Umjesto dva terminala poslužitelj i klijentska aplikacija mogu se pokrenuti jednom naredbom. Potreban je samo Docker, a datoteke `.env` nisu potrebne.
+
+```bash
+docker compose up --build
+```
+
+Aplikacija je na adresi http://localhost:8080, a poslužitelj na http://localhost:4300. Naredba `docker compose down` zaustavlja oboje, a pri sljedećem pokretanju podaci su opet u početnom stanju.
+
 ### Testovi
 
 ```bash
