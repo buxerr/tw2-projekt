@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
 import { useDevices } from '../hooks/useDevices.js'
-import { getDevice, getDeviceWorkOrders } from '../services/devicesService.js'
+import { getDeviceWorkOrders } from '../services/devicesService.js'
+import { findDevice } from '../logic/devices.js'
 import { sortByReceivedDesc } from '../logic/workOrders.js'
 import Alert from '../components/Alert.jsx'
-import ConfirmPanel from '../components/ConfirmPanel.jsx'
+import DeviceActions from '../components/DeviceActions.jsx'
 import DeviceInfo from '../components/DeviceInfo.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import Loading from '../components/Loading.jsx'
@@ -15,76 +16,44 @@ import WorkOrdersTable from '../components/WorkOrdersTable.jsx'
 function DeviceDetailPage() {
   // id iz adrese /devices/:id
   const { id } = useParams()
-  const [status, setStatus] = useState('idle')
-  const [device, setDevice] = useState(null)
-  const [workOrders, setWorkOrders] = useState([])
-  const [error, setError] = useState(null)
-  const [attempt, setAttempt] = useState(0)
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
-  // brisanje ide kroz središnje stanje, koje nakon njega poništava keš popisa
-  const { deleteDevice } = useDevices()
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState(null)
-  const deleteButtonRef = useRef(null)
-  // kao u obrascu: ref se postavlja odmah, pa dvostruki klik ne šalje dva zahtjeva
-  const deletingRef = useRef(false)
+  // uređaj se uzima iz popisa u središnjem stanju (izvedena vrijednost), pa ne postoji i u lokalnom stanju
+  const { items, status, error, loadDevices } = useDevices()
+  const device = findDevice(items, id)
+  // radne naloge prikazuje samo ovaj zaslon, pa su lokalno stanje: 'idle', 'loading', 'succeeded' ili 'failed'
+  const [ordersStatus, setOrdersStatus] = useState('idle')
+  const [workOrders, setWorkOrders] = useState([])
+  const [ordersError, setOrdersError] = useState(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    // odgovor za uređaj s kojeg je korisnik već otišao se zanemaruje
     let ignore = false
 
-    async function loadDevice() {
-      setStatus('loading')
+    async function loadWorkOrders() {
+      setOrdersStatus('loading')
       try {
-        // uređaj i njegovi nalozi dohvaćaju se istodobno
-        const [deviceData, ordersData] = await Promise.all([getDevice(id), getDeviceWorkOrders(id)])
+        const data = await getDeviceWorkOrders(id)
         if (ignore) return
-        setDevice(deviceData)
-        setWorkOrders(ordersData)
-        setStatus('success')
+        setWorkOrders(data)
+        setOrdersStatus('succeeded')
       } catch (err) {
         if (ignore) return
-        setError(err)
-        setStatus('error')
+        setOrdersError(err.message)
+        setOrdersStatus('failed')
       }
     }
 
-    loadDevice()
+    loadWorkOrders()
     return () => {
       ignore = true
     }
   }, [id, attempt])
 
-  const retry = () => setAttempt((n) => n + 1)
-
-  const startDelete = () => {
-    setDeleteError(null)
-    setConfirmingDelete(true)
-  }
-  const cancelDelete = () => {
-    setConfirmingDelete(false)
-    // fokus se vraća na gumb koji je otvorio potvrdu, da se korisnik tipkovnice ne izgubi
-    deleteButtonRef.current?.focus()
-  }
-
-  async function confirmDelete() {
-    // zaštita od dvostrukog brisanja
-    if (deletingRef.current) return
-    deletingRef.current = true
-    setDeleting(true)
-    setDeleteError(null)
-    try {
-      await deleteDevice(id)
-      // replace: povratak preglednikom ne vodi na stranicu obrisanog uređaja
-      navigate('/devices', { replace: true })
-    } catch (err) {
-      setDeleteError(err.message)
-      deletingRef.current = false
-      setDeleting(false)
-    }
-  }
-
+  const retryOrders = () => setAttempt((n) => n + 1)
+  // replace: povratak preglednikom ne vodi na stranicu obrisanog uređaja
+  const handleDeleted = () => navigate('/devices', { replace: true })
   const sortedOrders = sortByReceivedDesc(workOrders)
 
   return (
@@ -97,69 +66,35 @@ function DeviceDetailPage() {
       </Link>
       {status === 'idle' && <p className="text-gray-500">Podaci o uređaju još nisu učitani.</p>}
       {status === 'loading' && <Loading />}
-      {status === 'error' &&
-        (error.status === 404 ? (
-          // nepostojeći uređaj: ponovni pokušaj ne bi ništa promijenio
-          <ErrorMessage message="Uređaj s tom oznakom ne postoji." />
-        ) : (
-          <ErrorMessage message={error.message} onRetry={retry} />
-        ))}
-      {status === 'success' && (
+      {status === 'failed' && <ErrorMessage message={error} onRetry={loadDevices} />}
+      {/* nepostojeći uređaj: ponovni pokušaj ne bi ništa promijenio */}
+      {status === 'succeeded' && !device && <ErrorMessage message="Uređaj s tom oznakom ne postoji." />}
+      {device && (
         <>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-2xl font-semibold">
-              {device.brand} {device.model}
-            </h1>
-            {/* izmjene su dostupne samo prijavljenom korisniku */}
-            {isAuthenticated && (
-              <div className="flex gap-2">
-                <Link
-                  to={`/devices/${id}/edit`}
-                  className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-                >
-                  Uredi
-                </Link>
-                <button
-                  ref={deleteButtonRef}
-                  type="button"
-                  onClick={startDelete}
-                  className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-                >
-                  Obriši
-                </button>
-              </div>
-            )}
-          </div>
-          {isAuthenticated && confirmingDelete && (
-            <div className="mb-4">
-              <ConfirmPanel
-                confirmLabel="Obriši uređaj"
-                busy={deleting}
-                error={deleteError}
-                onConfirm={confirmDelete}
-                onCancel={cancelDelete}
-              >
-                <p className="font-medium">
-                  Obrisati uređaj {device.brand} {device.model}?
-                </p>
-                {workOrders.length > 0 && (
-                  <p className="mt-1 text-sm">
-                    Zajedno s uređajem trajno se brišu i njegovi radni nalozi ({workOrders.length}).
-                  </p>
-                )}
-              </ConfirmPanel>
-            </div>
+          <h1 className="mb-3 text-2xl font-semibold">
+            {device.brand} {device.model}
+          </h1>
+          {/* izmjene su dostupne samo prijavljenom korisniku */}
+          {isAuthenticated && (
+            <DeviceActions
+              device={device}
+              orderCount={ordersStatus === 'succeeded' ? workOrders.length : null}
+              onDeleted={handleDeleted}
+            />
           )}
           <DeviceInfo device={device} />
           <h2 className="mt-8 mb-3 text-xl font-semibold">Radni nalozi</h2>
-          {workOrders.length === 0 ? (
-            <Alert>Uređaj nema radnih naloga.</Alert>
-          ) : (
-            <>
-              <WorkOrdersSummary orders={workOrders} />
-              <WorkOrdersTable orders={sortedOrders} />
-            </>
-          )}
+          {ordersStatus === 'loading' && <Loading text="Učitavanje radnih naloga…" />}
+          {ordersStatus === 'failed' && <ErrorMessage message={ordersError} onRetry={retryOrders} />}
+          {ordersStatus === 'succeeded' &&
+            (workOrders.length === 0 ? (
+              <Alert>Uređaj nema radnih naloga.</Alert>
+            ) : (
+              <>
+                <WorkOrdersSummary orders={workOrders} />
+                <WorkOrdersTable orders={sortedOrders} />
+              </>
+            ))}
         </>
       )}
     </>

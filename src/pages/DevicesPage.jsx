@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
 import { useDevices } from '../hooks/useDevices.js'
@@ -15,8 +15,8 @@ import SearchInput from '../components/SearchInput.jsx'
 import TypeFilter from '../components/TypeFilter.jsx'
 
 function DevicesPage() {
-  // popis i stanje dohvata ('idle', 'loading', 'succeeded' ili 'failed') su u središnjem stanju;
-  // prazan rezultat nije zaseban status, nego uspjeh s praznim popisom
+  // popis i stanje dohvata ('idle', 'loading', 'succeeded' ili 'failed') su u središnjem stanju, koje ga
+  // dohvaća samo kad keša nema; prazan rezultat nije zaseban status, nego uspjeh s praznim popisom
   const { items: devices, status, error, loadDevices } = useDevices()
   // pretraga, filtar, sortiranje i stranica tiču se samo ovog zaslona, pa su lokalno stanje
   const [search, setSearch] = useState('')
@@ -25,12 +25,6 @@ function DevicesPage() {
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(PAGE_SIZES[0])
   const { isAuthenticated } = useAuth()
-
-  // keš: popis se dohvaća samo kad ga u središnjem stanju nema (prvi prikaz ili nakon izmjene),
-  // a povratak na popis s detalja ne šalje novi zahtjev
-  useEffect(() => {
-    if (status === 'idle') loadDevices()
-  }, [status, loadDevices])
 
   // svaka promjena koja mijenja sadržaj popisa vraća ga na prvu stranicu
   const changeSearch = (value) => {

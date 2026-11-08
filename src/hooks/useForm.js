@@ -1,52 +1,32 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { hasErrors } from '../logic/validation.js'
 
-// Stanje obrasca, provjera na klijentu, pogreške poslužitelja uz polja i zaštita od dvostruke predaje.
-// Upotrebljava se u obrascu za uređaj i u obrascu za prijavu.
-export function useForm({ initialValues, validate, onSubmit }) {
+// Unos i provjera na klijentu; upotrebljava se u obrascu za uređaj i u obrascu za prijavu.
+// Tijek zahtjeva i pogreška poslužitelja (serverError) su u središnjem stanju, a hook ih samo
+// povezuje s porukama uz polja, da isti podatak ne postoji i u storeu i u komponenti.
+export function useForm({ initialValues, validate, onSubmit, serverError, onServerErrorReset }) {
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-  // stanje submitting osvježi se tek nakon iscrtavanja, a ref odmah,
-  // pa i dva klika u istom trenutku pošalju samo jedan zahtjev
-  const submittingRef = useRef(false)
 
   const handleChange = (event) => {
     const { name, value } = event.target
     setValues((current) => ({ ...current, [name]: value }))
-    // poruka uz polje nestaje čim ga korisnik počne ispravljati
+    // poruka uz polje nestaje čim ga korisnik počne ispravljati, a stari odgovor poslužitelja više ne vrijedi
     setErrors((current) => ({ ...current, [name]: undefined }))
+    if (serverError) onServerErrorReset()
   }
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault()
-    // zaštita od dvostruke predaje: dok zahtjev traje, gumb je onemogućen, a nova predaja se zanemaruje
-    if (submittingRef.current) return
-
-    // najprije provjera na klijentu, pa tek onda zahtjev
+    // najprije provjera na klijentu; zahtjev se šalje tek kad je unos ispravan
     const clientErrors = validate(values)
-    if (hasErrors(clientErrors)) {
-      setErrors(clientErrors)
-      setFormError('Provjerite označena polja.')
-      return
-    }
-
-    setErrors({})
-    setFormError(null)
-    submittingRef.current = true
-    setSubmitting(true)
-    try {
-      // nakon uspjeha obrazac se zatvara (preusmjeravanje), pa se stanje ne vraća
-      await onSubmit(values)
-    } catch (err) {
-      // pogreške poslužitelja (npr. zauzet serijski broj) prikazuju se uz odgovarajuće polje
-      setErrors(err.fields ?? {})
-      setFormError(err.message)
-      submittingRef.current = false
-      setSubmitting(false)
-    }
+    setErrors(clientErrors)
+    if (!hasErrors(clientErrors)) onSubmit(values)
   }
 
-  return { values, errors, formError, submitting, handleChange, handleSubmit }
+  // poruka uz polje: najprije ona s klijenta, zatim ona koju je poslužitelj vratio za to polje
+  const fieldError = (name) => errors[name] ?? serverError?.fields?.[name]
+  const formError = hasErrors(errors) ? 'Provjerite označena polja.' : serverError?.message
+
+  return { values, handleChange, handleSubmit, fieldError, formError }
 }

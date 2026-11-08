@@ -24,6 +24,11 @@ export function filterByType(devices, type) {
   return type ? devices.filter((device) => device.type === type) : devices
 }
 
+// id iz adrese je tekst, a u podacima broj; vraća undefined ako uređaja nema
+export function findDevice(devices, id) {
+  return devices.find((device) => String(device.id) === String(id))
+}
+
 // toSorted vraća sortiranu kopiju; sort bi promijenio ulazni popis
 export function sortDevices(devices, { key, direction }) {
   const value = SORT_VALUES[key]

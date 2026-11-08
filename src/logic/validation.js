@@ -8,6 +8,7 @@ export function validate(values, rules) {
   }, {})
 }
 
+// polje čija je poruka uklonjena (undefined) više se ne broji kao pogreška
 export function hasErrors(errors) {
-  return Object.keys(errors).length > 0
+  return Object.values(errors).some(Boolean)
 }

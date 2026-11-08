@@ -8,13 +8,16 @@ import TextField from './TextField.jsx'
 
 const TYPE_OPTIONS = Object.entries(DEVICE_TYPES).map(([value, label]) => ({ value, label }))
 
-// isti obrazac služi za unos i za uređivanje; razlikuju se samo početne vrijednosti i onSubmit
-function DeviceForm({ initialValues, clients, submitLabel, cancelTo, onSubmit }) {
-  const { values, errors, formError, submitting, handleChange, handleSubmit } = useForm({
+// Isti obrazac služi za unos i za uređivanje; razlikuju se samo početne vrijednosti i onSubmit.
+// submitting i serverError dolaze iz središnjeg stanja, gdje se prati tijek spremanja.
+function DeviceForm({ initialValues, clients, submitLabel, cancelTo, onSubmit, submitting, serverError, onServerErrorReset }) {
+  const { values, handleChange, handleSubmit, fieldError, formError } = useForm({
     initialValues,
     validate: validateDevice,
     // obrazac radi s tekstom, a poslužitelj dobiva broj klijenta i skraćene vrijednosti
     onSubmit: (formValues) => onSubmit(toDevicePayload(formValues)),
+    serverError,
+    onServerErrorReset,
   })
 
   const clientOptions = clients.map((client) => ({ value: String(client.id), label: client.name }))
@@ -26,7 +29,7 @@ function DeviceForm({ initialValues, clients, submitLabel, cancelTo, onSubmit })
         name="clientId"
         value={values.clientId}
         onChange={handleChange}
-        error={errors.clientId}
+        error={fieldError('clientId')}
         options={clientOptions}
         placeholder="Odaberite klijenta"
       />
@@ -35,18 +38,18 @@ function DeviceForm({ initialValues, clients, submitLabel, cancelTo, onSubmit })
         name="type"
         value={values.type}
         onChange={handleChange}
-        error={errors.type}
+        error={fieldError('type')}
         options={TYPE_OPTIONS}
         placeholder="Odaberite vrstu"
       />
-      <TextField label="Proizvođač" name="brand" value={values.brand} onChange={handleChange} error={errors.brand} />
-      <TextField label="Model" name="model" value={values.model} onChange={handleChange} error={errors.model} />
+      <TextField label="Proizvođač" name="brand" value={values.brand} onChange={handleChange} error={fieldError('brand')} />
+      <TextField label="Model" name="model" value={values.model} onChange={handleChange} error={fieldError('model')} />
       <TextField
         label="Serijski broj"
         name="serialNumber"
         value={values.serialNumber}
         onChange={handleChange}
-        error={errors.serialNumber}
+        error={fieldError('serialNumber')}
         hint="8 do 14 velikih slova i znamenaka, npr. C02XK1ZJH7"
       />
       {formError && <Alert variant="danger">{formError}</Alert>}

@@ -3,11 +3,14 @@ import { EMPTY_LOGIN, toCredentials, validateLogin } from '../logic/loginForm.js
 import Alert from './Alert.jsx'
 import TextField from './TextField.jsx'
 
-function LoginForm({ onSubmit }) {
-  const { values, errors, formError, submitting, handleChange, handleSubmit } = useForm({
+// submitting i serverError dolaze iz središnjeg stanja prijave
+function LoginForm({ onSubmit, submitting, serverError, onServerErrorReset }) {
+  const { values, handleChange, handleSubmit, fieldError, formError } = useForm({
     initialValues: EMPTY_LOGIN,
     validate: validateLogin,
     onSubmit: (formValues) => onSubmit(toCredentials(formValues)),
+    serverError,
+    onServerErrorReset,
   })
 
   return (
@@ -19,7 +22,7 @@ function LoginForm({ onSubmit }) {
         autoComplete="username"
         value={values.email}
         onChange={handleChange}
-        error={errors.email}
+        error={fieldError('email')}
       />
       <TextField
         label="Lozinka"
@@ -28,7 +31,7 @@ function LoginForm({ onSubmit }) {
         autoComplete="current-password"
         value={values.password}
         onChange={handleChange}
-        error={errors.password}
+        error={fieldError('password')}
       />
       {formError && <Alert variant="danger">{formError}</Alert>}
       <button

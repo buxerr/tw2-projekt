@@ -1,13 +1,17 @@
+import { useEffect } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
 import Alert from '../components/Alert.jsx'
 import LoginForm from '../components/LoginForm.jsx'
 
 function LoginPage() {
-  const { isAuthenticated, expired, login } = useAuth()
+  const { isAuthenticated, expired, login, loginStatus, loginError, resetLoginError } = useAuth()
   const location = useLocation()
   // adresa koju je korisnik tražio prije nego što ga je ProtectedRoute poslao na prijavu
   const from = location.state?.from?.pathname ?? '/devices'
+
+  // pri izlasku sa zaslona stara pogreška prijave briše se iz središnjeg stanja
+  useEffect(() => () => resetLoginError(), [resetLoginError])
 
   // nakon uspješne prijave (i ako je korisnik već prijavljen) vraća se na traženu adresu
   if (isAuthenticated) return <Navigate to={from} replace />
@@ -27,7 +31,12 @@ function LoginPage() {
         )
       )}
       <div className="rounded-lg border border-gray-200 bg-white p-4">
-        <LoginForm onSubmit={login} />
+        <LoginForm
+          onSubmit={login}
+          submitting={loginStatus === 'pending'}
+          serverError={loginError}
+          onServerErrorReset={resetLoginError}
+        />
       </div>
     </div>
   )
